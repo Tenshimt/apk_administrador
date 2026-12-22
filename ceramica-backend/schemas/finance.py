@@ -37,6 +37,20 @@ class DashboardOut(BaseModel):
     top_products: list[dict] = []
 
 
+class TodayOut(BaseModel):
+    date: str
+    timezone: str
+    sales_count: int
+    cancelled_count: int
+    sales_total_cents: int
+    credit_balance_cents: int
+    collected_cents: int
+    expenses_cents: int
+    gross_profit_cents: int | None = None
+    pending_debt_cents: int
+    low_stock_count: int
+
+
 class CashflowOut(BaseModel):
     from_date: datetime
     to_date: datetime

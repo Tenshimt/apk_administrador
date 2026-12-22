@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,8 +9,9 @@ from models.client import Client
 from models.finance import Expense
 from models.product import Product
 from models.sale import Payment, Sale, SaleItem, SaleStatus
+from models.store import Store
 from models.supplier import PurchaseOrder
-from models.user import User
+from models.user import User, UserRole
 from schemas.finance import ExpenseCreate
 
 settings = get_settings()
@@ -78,6 +80,92 @@ class FinanceService:
             "accounts_receivable_cents": pending_debt,
             "accounts_payable_cents": accounts_payable,
             "top_products": [],
+        }
+
+    async def _store_zone(self) -> ZoneInfo:
+        tz_name = (await self.db.execute(select(Store.timezone).where(Store.id == self.store_id))).scalar_one_or_none()
+        try:
+            return ZoneInfo(tz_name or "UTC")
+        except (ZoneInfoNotFoundError, ValueError):
+            return ZoneInfo("UTC")
+
+    async def get_today(self) -> dict:
+        tz = await self._store_zone()
+        local_date = datetime.now(tz).date()
+        start = datetime.combine(local_date, time.min, tzinfo=tz).astimezone(timezone.utc)
+        end = start + timedelta(days=1)
+
+        sales = (await self.db.execute(
+            select(Sale.id, Sale.status, Sale.total_cents, Sale.paid_cents, Sale.discount_cents).where(
+                Sale.store_id == self.store_id,
+                Sale.is_active.is_(True),
+                Sale.created_at >= start,
+                Sale.created_at < end,
+            )
+        )).all()
+        valid = [s for s in sales if s.status != SaleStatus.cancelled]
+        valid_ids = [s.id for s in valid]
+
+        cogs = 0
+        items_total = 0
+        if valid_ids:
+            items = (await self.db.execute(
+                select(SaleItem.total_cents, SaleItem.unit_cost_cents, SaleItem.quantity).where(
+                    SaleItem.sale_id.in_(valid_ids)
+                )
+            )).all()
+            for it in items:
+                items_total += it.total_cents
+                if it.unit_cost_cents is not None:
+                    cogs += int(round(it.unit_cost_cents * it.quantity))
+        sale_discounts = sum(s.discount_cents for s in valid)
+
+        collected = (await self.db.execute(
+            select(func.coalesce(func.sum(Payment.amount_cents), 0)).where(
+                Payment.store_id == self.store_id,
+                Payment.created_at >= start,
+                Payment.created_at < end,
+            )
+        )).scalar_one()
+
+        expenses = (await self.db.execute(
+            select(func.coalesce(func.sum(Expense.amount_cents), 0)).where(
+                Expense.store_id == self.store_id,
+                Expense.is_active.is_(True),
+                Expense.created_at >= start,
+                Expense.created_at < end,
+            )
+        )).scalar_one()
+
+        pending_debt = (await self.db.execute(
+            select(func.coalesce(func.sum(Client.debt_cents), 0)).where(
+                Client.store_id == self.store_id, Client.is_active.is_(True)
+            )
+        )).scalar_one()
+
+        low_stock_count = (await self.db.execute(
+            select(func.count()).where(
+                Product.store_id == self.store_id,
+                Product.is_active.is_(True),
+                Product.stock_quantity <= Product.low_stock_threshold,
+            )
+        )).scalar_one()
+
+        can_see_profit = self.user is not None and self.user.role in (UserRole.owner, UserRole.admin)
+        gross_profit = items_total - sale_discounts - cogs
+
+        return {
+            "date": local_date.isoformat(),
+            "timezone": str(tz.key),
+            "sales_count": len(valid),
+            "cancelled_count": len(sales) - len(valid),
+            "sales_total_cents": sum(s.total_cents for s in valid),
+            "credit_balance_cents": sum(s.total_cents - s.paid_cents for s in valid),
+            "collected_cents": collected,
+            "expenses_cents": expenses,
+            "gross_profit_cents": gross_profit if can_see_profit else None,
+            "pending_debt_cents": pending_debt,
+            "low_stock_count": low_stock_count,
         }
 
     async def create_expense(self, data: ExpenseCreate) -> Expense:

@@ -8,7 +8,7 @@ from dependencies.auth import get_current_user, require_roles
 from dependencies.store import get_store_id
 from models.user import User, UserRole
 from schemas.common import PaginatedResponse, PaginationMeta, StandardResponse
-from schemas.finance import CashflowOut, DashboardOut, ExpenseCreate, ExpenseOut, ProfitLossOut
+from schemas.finance import CashflowOut, DashboardOut, ExpenseCreate, ExpenseOut, ProfitLossOut, TodayOut
 from services.finance_service import FinanceService
 
 router = APIRouter(prefix="/finance", tags=["finance"])
@@ -31,6 +31,11 @@ async def dashboard(
 ):
     data = await svc.get_dashboard(period_days)
     return StandardResponse(data=DashboardOut(**data))
+
+
+@router.get("/today", response_model=StandardResponse[TodayOut])
+async def today(svc: FinanceService = Depends(_svc)):
+    return StandardResponse(data=TodayOut(**(await svc.get_today())))
 
 
 @router.post("/expense", response_model=StandardResponse[ExpenseOut], status_code=201)

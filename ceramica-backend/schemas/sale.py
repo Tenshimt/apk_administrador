@@ -1,3 +1,4 @@
+from datetime import datetime
 from decimal import Decimal
 from models.sale import PaymentMethod, SaleStatus
 from pydantic import BaseModel, Field
@@ -67,6 +68,7 @@ class SaleOut(BaseModel):
     paid_cents: int
     balance_cents: int
     notes: str | None
+    created_at: datetime | None = None
     items: list[SaleItemOut] = []
     payments: list[PaymentOut] = []
 

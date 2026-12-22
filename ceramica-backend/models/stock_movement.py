@@ -32,5 +32,6 @@ class StockMovement(UUIDMixin, TimestampMixin, Base):
     )
     reference_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     product: Mapped["Product"] = relationship("Product", back_populates="stock_movements")

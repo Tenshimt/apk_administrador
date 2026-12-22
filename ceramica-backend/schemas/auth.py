@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 class LoginRequest(BaseModel):
@@ -21,11 +21,11 @@ class RefreshRequest(BaseModel):
 
 
 class RegisterStoreRequest(BaseModel):
-    store_name: str
-    store_slug: str
+    store_name: str = Field(..., min_length=1, max_length=255)
+    store_slug: str = Field(..., pattern=r"^[a-z0-9](?:[a-z0-9-]{1,98}[a-z0-9])$")
     owner_email: EmailStr
-    owner_password: str
-    owner_full_name: str
+    owner_password: str = Field(..., min_length=8)
+    owner_full_name: str = Field(..., min_length=1, max_length=255)
     currency_code: str = "USD"
     timezone: str = "UTC"
 
