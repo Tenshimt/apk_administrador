@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import get_db
@@ -10,6 +11,7 @@ from dependencies.rate_limit import (
     register_rate_key,
     reset_key,
 )
+from models.store import Store
 from models.user import User
 from schemas.auth import LoginRequest, LoginResponse, RefreshRequest, RegisterStoreRequest
 from schemas.common import StandardResponse
@@ -69,7 +71,8 @@ async def logout(
 
 
 @router.get("/me", response_model=StandardResponse[dict])
-async def me(current_user: User = Depends(get_current_user)):
+async def me(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    store = (await db.execute(select(Store).where(Store.id == current_user.store_id))).scalar_one_or_none()
     return StandardResponse(
         data={
             "id": current_user.id,
@@ -77,5 +80,8 @@ async def me(current_user: User = Depends(get_current_user)):
             "full_name": current_user.full_name,
             "role": current_user.role.value,
             "store_id": current_user.store_id,
+            "store_name": store.name if store else None,
+            "store_slug": store.slug if store else None,
+            "currency_code": store.currency_code if store else None,
         }
     )

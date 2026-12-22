@@ -98,10 +98,10 @@ SEED_PRODUCTS = [
 ]
 
 CLIENTS = [
-    {"full_name": "María González", "phone": "+54-11-4567-8901", "email": "maria@example.com"},
-    {"full_name": "Juan Rodríguez", "phone": "+54-11-2345-6789"},
-    {"full_name": "Constructora Del Sur S.A.", "phone": "+54-11-9876-5432", "email": "compras@delsur.com"},
-    {"full_name": "Ana López", "phone": "+54-351-456-7890"},
+    {"full_name": "María González", "phone": "+591 71234567", "email": "maria@example.com"},
+    {"full_name": "Juan Rodríguez", "phone": "+591 72345678"},
+    {"full_name": "Constructora Del Sur S.A.", "phone": "+591 2 2456789", "email": "compras@delsur.com"},
+    {"full_name": "Ana López", "phone": "+591 76543210"},
 ]
 
 
@@ -118,8 +118,8 @@ async def seed():
             name="Ceramica San Martín",
             slug="ceramica-san-martin",
             owner_email="admin@ceramica.demo",
-            currency_code="ARS",
-            timezone="America/Argentina/Buenos_Aires",
+            currency_code="BOB",
+            timezone="America/La_Paz",
         )
         db.add(store)
         await db.flush()
@@ -160,7 +160,7 @@ async def seed():
             store_id=store.id,
             name="Distribuidora Cerámica Norte",
             contact_name="Pedro Suárez",
-            phone="+54-11-3456-7890",
+            phone="+591 2 2345678",
             email="ventas@ceramicanorte.com",
         )
         db.add(supplier)
@@ -189,7 +189,7 @@ async def seed():
 
         db.add(SaleItem(
             sale_id=sale1.id, product_id=products[0].id, store_id=store.id,
-            quantity=Decimal("2"), unit_price_cents=8500, discount_cents=0, total_cents=17000,
+            quantity=Decimal("2"), unit_price_cents=8500, unit_cost_cents=4200, discount_cents=0, total_cents=17000,
         ))
         db.add(Payment(
             sale_id=sale1.id, store_id=store.id,

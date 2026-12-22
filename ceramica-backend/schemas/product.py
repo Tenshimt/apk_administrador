@@ -69,6 +69,7 @@ class StockMovementOut(BaseModel):
     reason: str
     reference_id: str | None
     user_id: str | None
+    note: str | None = None
     created_at: str
 
     model_config = {"from_attributes": True}

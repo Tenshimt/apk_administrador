@@ -124,6 +124,7 @@ async def get_movements(
             reason=m.reason.value,
             reference_id=m.reference_id,
             user_id=m.user_id,
+            note=m.note,
             created_at=m.created_at.isoformat(),
         )
         for m in movements

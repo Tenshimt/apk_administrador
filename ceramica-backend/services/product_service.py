@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from config import get_settings
 from models.audit import AuditLog
 from models.product import Product
+from models.stock_movement import MovementReason, StockMovement
 from models.user import User
 from schemas.product import ProductCreate, ProductUpdate, StockAdjustRequest
 
@@ -126,6 +127,14 @@ class ProductService:
                 detail="Concurrent stock update detected — please retry",
             )
 
+        self.db.add(StockMovement(
+            store_id=self.store_id,
+            product_id=product.id,
+            quantity_change=data.quantity_delta,
+            reason=MovementReason.adjustment,
+            user_id=self.user.id if self.user else None,
+            note=data.reason,
+        ))
         await self.db.refresh(product)
         await self._audit(
             "stock_adjust",
